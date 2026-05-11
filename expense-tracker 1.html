@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daromad va Xarajatlar Kuzatuvchisi</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .entry {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .income {
+            background-color: #d4edda;
+        }
+
+        .expense {
+            background-color: #f8d7da;
+        }
+
+        .debt-owed {
+            background-color: #fff3cd;
+        }
+
+        .debt-owe {
+            background-color: #f8d7da;
+        }
+
+        .investment {
+            background-color: #d1ecf1;
+        }
+
+        .stats {
+            margin-top: 30px;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: 400px;
+        }
+
+        .summary-card {
+            margin-bottom: 20px;
+        }
+
+        .tab-content {
+            padding-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">Daromad va Xarajatlar Kuzatuvchisi</h1>
+
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" id="income-expense-tab" data-toggle="tab" href="#income-expense"
+                    role="tab">Daromad/Xarajat</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="debts-tab" data-toggle="tab" href="#debts" role="tab">Qarzlar</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="investments-tab" data-toggle="tab" href="#investments"
+                    role="tab">Investitsiyalar</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="stats-tab" data-toggle="tab" href="#stats" role="tab">Statistikalar</a>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <div class="tab-pane fade show active" id="income-expense" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h3>Yangi kirim qo'shish</h3>
+                        <form id="entryForm">
+                            <div class="form-group">
+                                <label for="date">Sana:</label>
+                                <input type="date" class="form-control" id="date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="type">Turi:</label>
+                                <select class="form-control" id="type" required>
+                                    <option value="income">Daromad</option>
+                                    <option value="expense">Xarajat</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="amount">Miqdori (so'm):</label>
+                                <input type="number" class="form-control" id="amount" min="0" step="0.01" required>
+                            </div>
+                            <div class="form-group" id="categoryGroup">
+                                <label for="category">Kategoriya:</label>
+                                <select class="form-control" id="category" required>
+                                    <option value="ovqat">Ovqat</option>
+                                    <option value="transport">Transport</option>
+                                    <option value="uy-joy">Uy-joy</option>
+                                    <option value="kiyim">Kiyim</option>
+                                    <option value="sog'liq">Sog'liq</option>
+                                    <option value="ta'lim">Ta'lim</option>
+                                    <option value="ko'ngil ochish">Ko'ngil ochish</option>
+                                    <option value="kommunal">Kommunal</option>
+                                    <option value="telefon-internet">Telefon/Internet</option>
+                                    <option value="sigorta">Sigorta</option>
+                                    <option value="soliqlar">Soliqlar</option>
+                                    <option value="sovga">Sovg'a</option>
+                                    <option value="sayohat">Sayohat</option>
+                                    <option value="sport">Sport</option>
+                                    <option value="kitoblar">Kitoblar</option>
+                                    <option value="elektronika">Elektronika</option>
+                                    <option value="boshqa">Boshqa</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Qo'shish</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h3>Kirishlar ro'yxati</h3>
+                        <div id="entriesList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="debts" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h3>Yangi qarz qo'shish</h3>
+                        <form id="debtForm">
+                            <div class="form-group">
+                                <label for="debtType">Turi:</label>
+                                <select class="form-control" id="debtType" required>
+                                    <option value="owe">Men qarzdorman</option>
+                                    <option value="owed">Menga qarzdor</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="debtAmount">Miqdori (so'm):</label>
+                                <input type="number" class="form-control" id="debtAmount" min="0" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="debtDate">Sana:</label>
+                                <input type="date" class="form-control" id="debtDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="debtDescription">Tavsif:</label>
+                                <input type="text" class="form-control" id="debtDescription" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Qo'shish</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h3>Men qarzdorman</h3>
+                        <div id="debtsOweList"></div>
+                        <h3>Menga qarzdorlar</h3>
+                        <div id="debtsOwedList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="investments" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h3>Yangi investitsiya qo'shish</h3>
+                        <form id="investmentForm">
+                            <div class="form-group">
+                                <label for="investmentType">Turi:</label>
+                                <input type="text" class="form-control" id="investmentType"
+                                    placeholder="Masalan: Aktsiya, Obligatsiya" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="investmentAmount">Miqdori (so'm):</label>
+                                <input type="number" class="form-control" id="investmentAmount" min="0" step="0.01"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="investmentDate">Sana:</label>
+                                <input type="date" class="form-control" id="investmentDate" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Qo'shish</button>
+                        </form>
+                        <h3 class="mt-4">Investitsiya rejalari</h3>
+                        <form id="goalForm">
+                            <div class="form-group">
+                                <label for="dailyGoal">Kunlik reja (so'm):</label>
+                                <input type="number" class="form-control" id="dailyGoal" min="0" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label for="monthlyGoal">Oylik reja (so'm):</label>
+                                <input type="number" class="form-control" id="monthlyGoal" min="0" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label for="yearlyGoal">Yillik reja (so'm):</label>
+                                <input type="number" class="form-control" id="yearlyGoal" min="0" step="0.01">
+                            </div>
+                            <button type="submit" class="btn btn-success">Rejalarni saqlash</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h3>Investitsiyalar ro'yxati</h3>
+                        <div id="investmentsList"></div>
+                        <h3>Reja bajarilishi</h3>
+                        <div id="goalsProgress"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="stats" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <h3>Oylik yakun</h3>
+                        <div class="row" id="monthlySummary"></div>
+                    </div>
+                </div>
+                <div class="stats">
+                    <h3>Statistikalar</h3>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h4>Kunlik (oxirgi 30 kun)</h4>
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                        <div class="col-md-4">
+                            <h4>Oylik</h4>
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                        <div class="col-md-4">
+                            <h4>Yillik</h4>
+                            <canvas id="yearlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        let entries = JSON.parse(localStorage.getItem('entries')) || [];
+        let debts = JSON.parse(localStorage.getItem('debts')) || [];
+        let investments = JSON.parse(localStorage.getItem('investments')) || [];
+        let goals = JSON.parse(localStorage.getItem('goals')) || { daily: 0, monthly: 0, yearly: 0 };
+
+        const entryForm = document.getElementById('entryForm');
+        const debtForm = document.getElementById('debtForm');
+        const investmentForm = document.getElementById('investmentForm');
+        const goalForm = document.getElementById('goalForm');
+        const entriesList = document.getElementById('entriesList');
+        const debtsOweList = document.getElementById('debtsOweList');
+        const debtsOwedList = document.getElementById('debtsOwedList');
+        const investmentsList = document.getElementById('investmentsList');
+        const goalsProgress = document.getElementById('goalsProgress');
+        const monthlySummary = document.getElementById('monthlySummary');
+        const categoryGroup = document.getElementById('categoryGroup');
+        const typeSelect = document.getElementById('type');
+
+        typeSelect.addEventListener('change', function () {
+            if (this.value === 'income') {
+                categoryGroup.style.display = 'none';
+            } else {
+                categoryGroup.style.display = 'block';
+            }
+        });
+
+        entryForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const date = document.getElementById('date').value;
+            const type = document.getElementById('type').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = type === 'income' ? '' : document.getElementById('category').value;
+
+            const entry = { date, type, amount, category };
+            entries.push(entry);
+            localStorage.setItem('entries', JSON.stringify(entries));
+            displayEntries();
+            updateCharts();
+            updateMonthlySummary();
+            entryForm.reset();
+        });
+
+        debtForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const type = document.getElementById('debtType').value;
+            const amount = parseFloat(document.getElementById('debtAmount').value);
+            const date = document.getElementById('debtDate').value;
+            const description = document.getElementById('debtDescription').value;
+
+            const debt = { type, amount, date, description };
+            debts.push(debt);
+            localStorage.setItem('debts', JSON.stringify(debts));
+            displayDebts();
+            debtForm.reset();
+        });
+
+        investmentForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const investmentType = document.getElementById('investmentType').value;
+            const amount = parseFloat(document.getElementById('investmentAmount').value);
+            const date = document.getElementById('investmentDate').value;
+
+            const investment = { type: investmentType, amount, date };
+            investments.push(investment);
+            localStorage.setItem('investments', JSON.stringify(investments));
+            displayInvestments();
+            updateGoalsProgress();
+            investmentForm.reset();
+        });
+
+        goalForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            goals.daily = parseFloat(document.getElementById('dailyGoal').value) || 0;
+            goals.monthly = parseFloat(document.getElementById('monthlyGoal').value) || 0;
+            goals.yearly = parseFloat(document.getElementById('yearlyGoal').value) || 0;
+            localStorage.setItem('goals', JSON.stringify(goals));
+            updateGoalsProgress();
+            goalForm.reset();
+        });
+
+        function displayEntries() {
+            entriesList.innerHTML = '';
+            entries.forEach((entry, index) => {
+                const entryDiv = document.createElement('div');
+                entryDiv.className = `entry ${entry.type}`;
+                entryDiv.innerHTML = `
+                    <strong>${entry.date}</strong> - ${entry.type === 'income' ? 'Daromad' : 'Xarajat'}: ${entry.amount} so'm
+                    ${entry.category ? ` (${entry.category})` : ''}
+                    <button class="btn btn-sm btn-danger float-right" onclick="deleteEntry(${index})">O'chirish</button>
+                `;
+                entriesList.appendChild(entryDiv);
+            });
+        }
+
+        function deleteEntry(index) {
+            entries.splice(index, 1);
+            localStorage.setItem('entries', JSON.stringify(entries));
+            displayEntries();
+            updateCharts();
+            updateMonthlySummary();
+        }
+
+        function displayDebts() {
+            debtsOweList.innerHTML = '';
+            debtsOwedList.innerHTML = '';
+            debts.forEach((debt, index) => {
+                const debtDiv = document.createElement('div');
+                debtDiv.className = `entry ${debt.type === 'owe' ? 'debt-owe' : 'debt-owed'}`;
+                debtDiv.innerHTML = `
+                    <strong>${debt.date}</strong> - ${debt.description}: ${debt.amount} so'm
+                    <button class="btn btn-sm btn-danger float-right" onclick="deleteDebt(${index})">O'chirish</button>
+                `;
+                if (debt.type === 'owe') {
+                    debtsOweList.appendChild(debtDiv);
+                } else {
+                    debtsOwedList.appendChild(debtDiv);
+                }
+            });
+        }
+
+        function deleteDebt(index) {
+            debts.splice(index, 1);
+            localStorage.setItem('debts', JSON.stringify(debts));
+            displayDebts();
+        }
+
+        function displayInvestments() {
+            investmentsList.innerHTML = '';
+            investments.forEach((investment, index) => {
+                const investmentDiv = document.createElement('div');
+                investmentDiv.className = 'entry investment';
+                investmentDiv.innerHTML = `
+                    <strong>${investment.date}</strong> - ${investment.type}: ${investment.amount} so'm
+                    <button class="btn btn-sm btn-danger float-right" onclick="deleteInvestment(${index})">O'chirish</button>
+                `;
+                investmentsList.appendChild(investmentDiv);
+            });
+        }
+
+        function deleteInvestment(index) {
+            investments.splice(index, 1);
+            localStorage.setItem('investments', JSON.stringify(investments));
+            displayInvestments();
+            updateGoalsProgress();
+        }
+
+        function updateGoalsProgress() {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            const currentDay = now.toISOString().split('T')[0];
+
+            let dailyInvested = 0;
+            let monthlyInvested = 0;
+            let yearlyInvested = 0;
+
+            investments.forEach(inv => {
+                const invDate = new Date(inv.date);
+                if (inv.date === currentDay) dailyInvested += inv.amount;
+                if (invDate.getFullYear() === currentYear && invDate.getMonth() === currentMonth) monthlyInvested += inv.amount;
+                if (invDate.getFullYear() === currentYear) yearlyInvested += inv.amount;
+            });
+
+            goalsProgress.innerHTML = `
+                <p>Kunlik: ${dailyInvested} / ${goals.daily} so'm (${((dailyInvested / goals.daily) * 100).toFixed(1)}%)</p>
+                <p>Oylik: ${monthlyInvested} / ${goals.monthly} so'm (${((monthlyInvested / goals.monthly) * 100).toFixed(1)}%)</p>
+                <p>Yillik: ${yearlyInvested} / ${goals.yearly} so'm (${((yearlyInvested / goals.yearly) * 100).toFixed(1)}%)</p>
+            `;
+        }
+
+        function updateMonthlySummary() {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const categoryExpenses = {};
+
+            entries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entryDate.getFullYear() === currentYear && entryDate.getMonth() === currentMonth) {
+                    if (entry.type === 'income') {
+                        totalIncome += entry.amount;
+                    } else {
+                        totalExpense += entry.amount;
+                        if (!categoryExpenses[entry.category]) categoryExpenses[entry.category] = 0;
+                        categoryExpenses[entry.category] += entry.amount;
+                    }
+                }
+            });
+
+            const net = totalIncome - totalExpense;
+
+            monthlySummary.innerHTML = `
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title">Jami daromad</h5>
+                            <p class="card-text">${totalIncome} so'm</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title">Jami xarajat</h5>
+                            <p class="card-text">${totalExpense} so'm</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title">Sof foyda</h5>
+                            <p class="card-text">${net} so'm</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title">Kategoriya bo'yicha xarajatlar</h5>
+                            <ul>${Object.entries(categoryExpenses).map(([cat, amt]) => `<li>${cat}: ${amt} so'm</li>`).join('')}</ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateCharts() {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            // Monthly stats
+            const monthlyData = {};
+            entries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entryDate.getFullYear() === currentYear && entryDate.getMonth() === currentMonth) {
+                    const key = entry.category || 'daromad';
+                    if (!monthlyData[key]) monthlyData[key] = 0;
+                    monthlyData[key] += entry.type === 'income' ? entry.amount : -entry.amount;
+                }
+            });
+
+            const monthlyLabels = Object.keys(monthlyData);
+            const monthlyValues = Object.values(monthlyData);
+
+            new Chart(document.getElementById('monthlyChart'), {
+                type: 'pie',
+                data: {
+                    labels: monthlyLabels,
+                    datasets: [{
+                        data: monthlyValues,
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF']
+                    }]
+                }
+            });
+
+            // Yearly stats
+            const yearlyData = {};
+            entries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                if (entryDate.getFullYear() === currentYear) {
+                    const month = entryDate.toLocaleString('default', { month: 'long' });
+                    if (!yearlyData[month]) yearlyData[month] = { income: 0, expense: 0 };
+                    if (entry.type === 'income') yearlyData[month].income += entry.amount;
+                    else yearlyData[month].expense += entry.amount;
+                }
+            });
+
+            const yearlyLabels = Object.keys(yearlyData);
+            const yearlyIncome = yearlyLabels.map(month => yearlyData[month].income);
+            const yearlyExpense = yearlyLabels.map(month => yearlyData[month].expense);
+
+            new Chart(document.getElementById('yearlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: yearlyLabels,
+                    datasets: [
+                        { label: 'Daromad', data: yearlyIncome, backgroundColor: '#36A2EB' },
+                        { label: 'Xarajat', data: yearlyExpense, backgroundColor: '#FF6384' }
+                    ]
+                }
+            });
+
+            // Daily stats (last 30 days)
+            const dailyData = {};
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                dailyData[dateStr] = { income: 0, expense: 0 };
+            }
+
+            entries.forEach(entry => {
+                if (dailyData[entry.date]) {
+                    if (entry.type === 'income') dailyData[entry.date].income += entry.amount;
+                    else dailyData[entry.date].expense += entry.amount;
+                }
+            });
+
+            const dailyLabels = Object.keys(dailyData);
+            const dailyIncome = dailyLabels.map(date => dailyData[date].income);
+            const dailyExpense = dailyLabels.map(date => dailyData[date].expense);
+
+            new Chart(document.getElementById('dailyChart'), {
+                type: 'line',
+                data: {
+                    labels: dailyLabels,
+                    datasets: [
+                        { label: 'Daromad', data: dailyIncome, borderColor: '#36A2EB', fill: false },
+                        { label: 'Xarajat', data: dailyExpense, borderColor: '#FF6384', fill: false }
+                    ]
+                }
+            });
+        }
+
+        // Load goals into form
+        document.getElementById('dailyGoal').value = goals.daily;
+        document.getElementById('monthlyGoal').value = goals.monthly;
+        document.getElementById('yearlyGoal').value = goals.yearly;
+
+        displayEntries();
+        displayDebts();
+        displayInvestments();
+        updateGoalsProgress();
+        updateMonthlySummary();
+        updateCharts();
+    </script>
+</body>
+
+</html>
